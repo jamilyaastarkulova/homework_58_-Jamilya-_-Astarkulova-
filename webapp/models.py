@@ -1,4 +1,5 @@
 from django.db import models
+from validators import MinLengthValidator, MaxLengthValidator
 
 
 class Status(models.Model):
@@ -16,8 +17,8 @@ class Type(models.Model):
 
 
 class Todo(models.Model):
-    summary = models.CharField(max_length=200, verbose_name='Краткое описание')
-    description = models.TextField(null=True, blank=True, verbose_name='Полное описание')
+    summary = models.CharField(max_length=200, validators=[MaxLengthValidator(20)], verbose_name='Краткое описание')
+    description = models.TextField(null=True, validators=[MinLengthValidator(20)], blank=True, verbose_name='Полное описание')
     status = models.ForeignKey('webapp.Status', on_delete=models.PROTECT, related_name='todos', verbose_name='Статус')
     type = models.ManyToManyField('webapp.Type', related_name='todos', verbose_name='Типы')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Время создания')
