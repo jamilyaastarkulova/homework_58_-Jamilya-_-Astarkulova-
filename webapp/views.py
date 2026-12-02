@@ -28,57 +28,45 @@ class TodoView(TemplateView):
         return context
 
 
-class TodoCreateView(TemplateView):
+class TodoCreateView(FormView):
     template_name = 'create_todo.html'
+    form_class = TodoForm
+
+    def form_valid(self, form):
+        self.todo = form.save()
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('todo_view', kwargs={'pk': self.todo.pk})
+
+class TodoUpdateView(FormView):
+    template_name = 'update_todo.html'
+    form_class = TodoForm
+
+    def dispatch(self, request, *args, **kwargs):
+        self.todo = self.get_object()
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['form'] = TodoForm()
+        context['todo'] = self.todo
         return context
 
-    def post(self, request, *args, **kwargs):
-        form = TodoForm(request.POST)
-        if form.is_valid():
-            types = form.cleaned_data.pop('type')
-            todo = Todo.objects.create(
-                summary=form.cleaned_data['summary'],
-                description=form.cleaned_data['description'],
-                status=form.cleaned_data['status']
-            )
-            todo.type.set(types)
-            return redirect('todo_view', pk=todo.pk)
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['instance'] = self.todo
+        return kwargs
 
-        context = self.get_context_data(**kwargs)
-        context['form'] = form
-        return self.render_to_response(context)
+    def form_valid(self, form):
+        self.todo = form.save()
+        return super().form_valid(form)
 
+    def get_success_url(self):
+        return reverse('todo_view', kwargs={'pk': self.todo.pk})
 
-class TodoUpdateView(TemplateView):
-    template_name = 'update_todo.html'
-
-    def get(self, request, *args, **kwargs):
-        pk = kwargs.get('pk')
-        todo = get_object_or_404(Todo, pk=pk)
-        form = TodoForm(initial={'summary': todo.summary, 'description': todo.description, 'status': todo.status, 'type': todo.type.all()})
-        return self.render_to_response({'form': form, 'todo': todo})
-
-    def post(self, request, *args, **kwargs):
-        pk = kwargs.get('pk')
-        todo = get_object_or_404(Todo, pk=pk)
-        form = TodoForm(data=request.POST)
-
-        if form.is_valid():
-            types = form.cleaned_data.pop('type')
-            todo.summary = form.cleaned_data['summary']
-            todo.description = form.cleaned_data['description']
-            todo.status = form.cleaned_data['status']
-
-            todo.save()
-            todo.type.set(types)
-            return redirect('todo_list')
-
-        return self.render_to_response({'form': form, 'todo': todo})
-
+    def get_object(self):
+        pk = self.kwargs.get('pk')
+        return get_object_or_404(Todo, pk=pk)
 
 class TodoDeleteView(TemplateView):
     template_name = 'delete_todo.html'
