@@ -1,0 +1,13 @@
+from datetime import timedelta
+from django.utils import timezone
+from django.db.models import Q
+from webapp.models import Todo
+
+open_bugs = Todo.objects.filter(~Q(status__name="Closed") & (Q(summary__icontains="bug") | Q(type__name="Баг")))
+
+month_ago = timezone.now() - timedelta(days=30)
+
+closed_recent = Todo.objects.filter(status__name="Closed", updated_at__gte=month_ago)
+
+
+q2_by_id = Todo.objects.filter(status_id__in=[1, 2], type__id__in=[1, 2],)
