@@ -1,5 +1,5 @@
 from django.db import models
-from validators import MinLengthValidator, MaxLengthValidator
+from django.core.validators import MinLengthValidator, MaxLengthValidator
 
 
 class Status(models.Model):
